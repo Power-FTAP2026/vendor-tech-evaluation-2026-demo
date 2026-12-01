@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#b71c2e" />
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="assets/icon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icon-180.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500;600&display=swap" />
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <header class="top" data-page="admin" data-sub="Admin"></header>
+  <main class="wide">
+    <div id="msg"></div>
+
+    <section class="card no-print">
+      <div class="title-row"><span class="title-icon"><i data-icon="sheet" data-size="22"></i></span>
+        <div><h2>Results &amp; data</h2><p class="lead">All records are stored in Google. Open them with the Google account that owns the files —
+          nobody else can see them unless you share them.</p></div></div>
+      <div class="tiles" style="margin-top:16px">
+        <a class="tile" id="lSheet" target="_blank" rel="noopener"><span class="tile-ic"><i data-icon="sheet" data-size="20"></i></span>
+          <span><h3>Google Sheet</h3><span class="muted">Summary, Registration (with Unique IDs), Theoretical &amp; Practical status, scores</span></span></a>
+        <a class="tile" id="lDrive" target="_blank" rel="noopener"><span class="tile-ic"><i data-icon="folder" data-size="20"></i></span>
+          <span><h3>ID Pictures folder</h3><span class="muted">Google Drive — one photo per registration, named by Unique ID</span></span></a>
+        <a class="tile" id="lScript" target="_blank" rel="noopener"><span class="tile-ic"><i data-icon="code" data-size="20"></i></span>
+          <span><h3>Apps Script</h3><span class="muted">The backend code, deployments and Script properties (evaluator PIN)</span></span></a>
+      </div>
+      <div class="row" style="margin-top:16px">
+        <button id="testBtn" class="secondary"><i data-icon="refresh" data-size="16"></i> Test connection</button>
+        <span id="testResult" class="test-result muted"></span>
+      </div>
+    </section>
+
+    <section class="card no-print" id="alertCard">
+      <div class="title-row"><span class="title-icon"><i data-icon="alert" data-size="22"></i></span>
+        <div><h2>Exam Alerts</h2><p class="lead">Technicians who left the Theoretical exam page 3 times or more, with their score so far.
+          Their exam is not submitted automatically. Needs the evaluator PIN.</p></div></div>
+      <form id="alertLogin" class="row" style="align-items:flex-end;gap:10px" novalidate>
+        <div style="flex:1 1 220px"><label for="alertPin">Evaluator PIN</label>
+          <input id="alertPin" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" /></div>
+        <button type="submit" id="alertShow"><i data-icon="eye" data-size="16"></i> Show alerts</button>
+      </form>
+      <div id="alertBar" class="row hidden" style="justify-content:space-between">
+        <span class="muted" id="alertUpdated"></span>
+        <span><button type="button" class="secondary small" id="alertRefresh"><i data-icon="refresh" data-size="14"></i> Refresh</button>
+          <button type="button" class="secondary small" id="alertHide"><i data-icon="lock" data-size="14"></i> Lock</button></span>
+      </div>
+      <div id="alertList" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card no-print" id="sessCard">
+      <div class="title-row"><span class="title-icon"><i data-icon="calendar" data-size="22"></i></span>
+        <div><h2>Change AM / PM session</h2><p class="lead">Move a registered participant to the other schedule. Needs the evaluator PIN.</p></div></div>
+      <label for="sessSearch">Participant</label>
+      <div class="search-field"><i data-icon="search"></i>
+        <input id="sessSearch" type="search" placeholder="Type part of the surname or first name…" autocomplete="off" /></div>
+      <div id="sessResults" class="tech-results"></div>
+
+      <form id="sessForm" class="hidden" style="margin-top:14px" novalidate>
+        <div class="picked"><div class="row" style="flex-wrap:nowrap"><span class="avatar"><i data-icon="user" data-size="20"></i></span>
+          <div><b id="sessName"></b><div class="muted" id="sessMeta"></div></div></div>
+          <button type="button" class="secondary small" id="sessChange">Change</button></div>
+        <p class="muted" style="margin:12px 0 4px">Choose the new schedule:</p>
+        <label class="choice"><input type="radio" name="sess" value="P" /><span><b><i data-icon="sun" data-size="14"></i></b>
+          <span><b style="all:unset;font-weight:700">AM Practical</b> · PM Theoretical<br><span class="muted">Morning: Practical Evaluation · Afternoon: Theoretical Exam</span></span></span></label>
+        <label class="choice"><input type="radio" name="sess" value="T" /><span><b><i data-icon="sun" data-size="14"></i></b>
+          <span><b style="all:unset;font-weight:700">AM Theoretical</b> · PM Practical<br><span class="muted">Morning: Theoretical Exam · Afternoon: Practical Evaluation</span></span></span></label>
+        <label class="choice hidden" id="sessAutoBox"><input type="radio" name="sess" value="auto" /><span><b><i data-icon="refresh" data-size="14"></i></b>
+          <span><b style="all:unset;font-weight:700">Automatic</b><br><span class="muted">Undo the change: back to the schedule given at registration</span></span></span></label>
+        <label for="sessPin" style="margin-top:12px">Evaluator PIN <span class="req">*</span></label>
+        <div class="pin-wrap">
+          <input id="sessPin" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
+          <button type="button" class="pin-toggle" id="sessPinToggle" aria-label="Show PIN" aria-pressed="false"><i data-icon="eye" data-size="16"></i> Show</button>
+        </div>
+        <button type="submit" class="block" id="sessSave"><i data-icon="check" data-size="16"></i> Save new session</button>
+      </form>
+      <div id="sessMsg" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head no-print"><div class="title-row" style="margin:0"><span class="title-icon"><i data-icon="qr" data-size="22"></i></span>
+        <div><h2>QR Codes</h2><p class="lead">Print and post these at the venue.</p></div></div>
+        <button onclick="print()"><i data-icon="printer" data-size="16"></i> Print QR codes</button></div>
+      <div class="qr-grid" id="qrGrid"></div>
+    </section>
+  </main>
+
+  <script type="module" src="js/header.js"></script>
+  <script type="module">
+    import { api, errorText, isConfigured, showDemoBanner } from "./js/api.js";
+    import { LINKS, DEMO_SITE } from "./js/config.js";
+    import { esc, fullName } from "./js/people.js";
+    import { icon, hydrateIcons } from "./js/icons.js";
+
+    const $ = (id) => document.getElementById(id);
+    showDemoBanner($("msg"));
+    $("lSheet").href = LINKS.sheet; $("lDrive").href = LINKS.drive; $("lScript").href = LINKS.script;
+    if (DEMO_SITE) { // the demo website has no Google data — hide the private links
+      $("lSheet").closest(".card").querySelector(".tiles").classList.add("hidden");
+      $("lSheet").closest(".card").querySelector(".lead").textContent = "This is the demo website: nothing is saved to Google. Data stays in this browser only.";
+    }
+
+    $("testBtn").onclick = async () => {
+      $("testResult").textContent = "Testing…";
+      try {
+        const [ping, board] = await Promise.all([api("ping"), api("board")]); // (the scenario list itself needs the evaluator PIN)
+        $("testResult").innerHTML = isConfigured
+          ? `<span style="color:var(--ok)">${icon("checkCircle", 16)}</span> Connected to the Google Sheet · ${board.rows.length} registered · ${board.stationsTotal} practical stations`
+          : `Demo mode (not connected yet) · ${board.rows.length} registered in this browser`;
+      } catch (e) {
+        $("testResult").innerHTML = `<span style="color:var(--err)">${icon("xCircle", 16)} ${esc(errorText(e))}</span>`;
+      }
+    };
+
+    // ---------- Change AM / PM session ----------
+    const SCHED = { P: "AM Practical · PM Theoretical", T: "AM Theoretical · PM Practical" };
+    const schedPill = (p) => `<span class="pill ${p.group === "P" ? "am-batch" : "pm-batch"}">${SCHED[p.group]}</span>${p.sessionSet ? ` <span class="muted">(changed by admin)</span>` : ""}`;
+    let people = [], picked = null;
+    async function loadPeople() {
+      try { people = (await api("board")).rows; } catch (e) { $("sessResults").innerHTML = `<div class="alert error">${esc(errorText(e))}</div>`; return; }
+      renderPeople();
+    }
+    function renderPeople() {
+      const words = $("sessSearch").value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (!words.length) { $("sessResults").innerHTML = `<p class="muted">Start typing to find the participant (${people.length} registered).</p>`; return; }
+      const hits = people.filter(p => { const t = `${fullName(p)} ${p.company}`.toLowerCase(); return words.every(w => t.includes(w)); }).slice(0, 8);
+      $("sessResults").innerHTML = hits.length ? hits.map(p => `<button type="button" class="tech-hit" data-id="${esc(p.id)}">
+          <span><b>${esc(fullName(p))}</b><span class="muted"> · ${esc(p.company)}</span></span><span>${schedPill(p)}</span></button>`).join("")
+        : `<p class="muted">No registered participant matches “${esc($("sessSearch").value)}”.</p>`;
+    }
+    function pick(p) {
+      picked = p;
+      $("sessName").textContent = fullName(p);
+      $("sessMeta").innerHTML = `${esc(p.company)} · now: ${schedPill(p)}`;
+      document.querySelectorAll('input[name="sess"]').forEach(r => { r.checked = false; r.closest(".choice").classList.toggle("hidden", r.value === p.group || (r.value === "auto" && !p.sessionSet)); });
+      $("sessForm").classList.remove("hidden"); $("sessResults").innerHTML = ""; $("sessSearch").closest(".search-field").classList.add("hidden");
+    }
+    function unpick() { picked = null; $("sessForm").classList.add("hidden"); $("sessSearch").closest(".search-field").classList.remove("hidden"); renderPeople(); $("sessSearch").focus(); }
+    $("sessSearch").addEventListener("focus", () => { if (!people.length) loadPeople(); }, { once: true });
+    $("sessSearch").addEventListener("input", renderPeople);
+    $("sessResults").addEventListener("click", (e) => { const b = e.target.closest(".tech-hit"); if (b) pick(people.find(p => p.id === b.dataset.id)); });
+    $("sessChange").onclick = () => { $("sessMsg").innerHTML = ""; unpick(); };
+    $("sessPinToggle").onclick = () => {
+      const show = $("sessPin").type === "password"; $("sessPin").type = show ? "text" : "password";
+      $("sessPinToggle").innerHTML = show ? `${icon("eyeOff", 16)} Hide` : `${icon("eye", 16)} Show`;
+      $("sessPinToggle").setAttribute("aria-pressed", String(show));
+    };
+    $("sessForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const choice = document.querySelector('input[name="sess"]:checked')?.value;
+      if (!choice) { $("sessMsg").innerHTML = `<div class="alert error">Choose the new schedule.</div>`; return; }
+      if (!$("sessPin").value) { $("sessMsg").innerHTML = `<div class="alert error">Enter the evaluator PIN.</div>`; $("sessPin").focus(); return; }
+      const label = choice === "auto" ? "the automatic schedule" : SCHED[choice];
+      if (!confirm(`Move ${fullName(picked)} to ${label}?`)) return;
+      $("sessSave").disabled = true; $("sessMsg").innerHTML = `<p class="muted">Saving…</p>`;
+      try {
+        const r = await api("setSession", { pin: $("sessPin").value, id: picked.id, session: choice });
+        const p = r.person; people = people.map(x => x.id === p.id ? { ...x, ...p } : x);
+        $("sessMsg").innerHTML = `<div class="alert ok"><b>${esc(fullName(p))}</b> is now: ${SCHED[p.group]}. The Dashboard and the exam's morning rule follow the new schedule.</div>`;
+        $("sessSearch").value = ""; unpick();
+      } catch (err) {
+        $("sessMsg").innerHTML = `<div class="alert error">${esc(errorText(err))}</div>`;
+      } finally { $("sessSave").disabled = false; }
+    });
+    // ---------- Exam Alerts (left the Theoretical exam 3+ times) ----------
+    // The PIN is kept for this browser tab only, so the list can refresh itself every 30 seconds.
+    let alertPin = sessionStorage.getItem("adminAlertPin") || "", alertTimer = null;
+    const when = (iso) => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); };
+    async function loadAlerts() {
+      if (!alertPin) return;
+      try {
+        const { alerts } = await api("examAlerts", { pin: alertPin });
+        $("alertLogin").classList.add("hidden"); $("alertBar").classList.remove("hidden");
+        $("alertUpdated").textContent = `${alerts.length} alert(s) · updated ${new Date().toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit", second: "2-digit" })} · refreshes every 30 s`;
+        $("alertList").innerHTML = alerts.length ? `<div class="table-wrap"><table>
+          <tr><th>Technician</th><th>Times left</th><th>Answered</th><th>Score so far</th><th>Exam now</th><th>Last left</th></tr>` +
+          alerts.map(a => `<tr><td><b>${esc(a.name)}</b><br><span class="muted">${esc(a.company)} · ${esc(a.id)} · Set ${esc(a.set)}</span></td>
+            <td><b style="color:var(--crimson)">${a.leaves}×</b></td>
+            <td>${a.answered} / ${a.total}</td>
+            <td><b>${a.score} / ${a.total}</b> <span class="muted">(${a.total ? Math.round(a.score / a.total * 100) : 0}%)</span></td>
+            <td>${/done/i.test(a.status) ? '<span class="pill done">Submitted</span>' : a.status ? '<span class="pill ongoing">Still taking</span>' : '<span class="muted">—</span>'}</td>
+            <td>${esc(when(a.last))}</td></tr>`).join("") + "</table></div>"
+          : `<p class="muted">No alerts. Nobody has left the exam page 3 times.</p>`;
+        clearTimeout(alertTimer); alertTimer = setTimeout(() => { if (!document.hidden) loadAlerts(); else alertTimer = setTimeout(loadAlerts, 30000); }, 30000);
+      } catch (err) {
+        if (err.code === "bad_pin") { alertPin = ""; sessionStorage.removeItem("adminAlertPin"); lockAlerts(); }
+        $("alertList").innerHTML = `<div class="alert error">${esc(errorText(err))}</div>`;
+      }
+    }
+    function lockAlerts() {
+      clearTimeout(alertTimer); $("alertBar").classList.add("hidden"); $("alertLogin").classList.remove("hidden"); $("alertList").innerHTML = ""; $("alertPin").value = "";
+    }
+    $("alertLogin").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!$("alertPin").value) { $("alertPin").focus(); return; }
+      alertPin = $("alertPin").value; sessionStorage.setItem("adminAlertPin", alertPin);
+      $("alertShow").disabled = true; $("alertList").innerHTML = `<p class="muted">Loading…</p>`;
+      await loadAlerts(); $("alertShow").disabled = false;
+    });
+    $("alertRefresh").onclick = loadAlerts;
+    $("alertHide").onclick = () => { alertPin = ""; sessionStorage.removeItem("adminAlertPin"); lockAlerts(); };
+    if (alertPin) loadAlerts();
+    hydrateIcons();
+
+    // ---------- QR codes ----------
+    const base = location.href.replace(/[^/]*([?#].*)?$/, "");
+    if (DEMO_SITE) { // demo website: no QR codes (so nobody prints/posts the demo by mistake)
+      const sec = $("qrGrid").closest("section");
+      sec.querySelector(".card-head button").remove();
+      sec.querySelector(".lead").textContent = "Not available on the demo website.";
+      $("qrGrid").outerHTML = `<div class="alert info">QR codes are blocked on the demo website. Print the QR codes from the Admin page of the real website.</div>`;
+    } else
+    [["Registration", "register.html"], ["Theoretical Exam", "exam.html"], ["Practical Evaluation (evaluators)", "practical.html"], ["Feedback", "feedback.html"]]
+      .forEach(([label, page], i) => {
+        const url = base + page;
+        $("qrGrid").insertAdjacentHTML("beforeend",
+          `<div class="qr-card card"><h3>${label}</h3><div class="qr" id="qr${i}"></div><p class="url"><a href="${url}" target="_blank">${url}</a></p>
+           <button type="button" class="secondary qr-dl no-print" id="qrDl${i}">${icon("download", 16)} Download PNG</button></div>`);
+        new QRCode($("qr" + i), { text: url, width: 220, height: 220, correctLevel: QRCode.CorrectLevel.M });
+        $("qrDl" + i).onclick = () => downloadQr(label, url);
+      });
+
+    // One QR code as a PNG file: title on top, large QR code, address below (white background, ready to print/post).
+    function downloadQr(label, url) {
+      const size = 900, pad = 110, top = 150, W = size + pad * 2;
+      const tmp = document.createElement("div");
+      new QRCode(tmp, { text: url, width: size, height: size, correctLevel: QRCode.CorrectLevel.M });
+      const qr = tmp.querySelector("canvas");
+      const c = document.createElement("canvas"), g = c.getContext("2d");
+      g.font = "26px system-ui, sans-serif";
+      const lines = [], words = url.split(/(?<=\/)/); let line = "";
+      words.forEach(w => { if (g.measureText(line + w).width > size && line) { lines.push(line); line = w; } else line += w; });
+      lines.push(line);
+      c.width = W; c.height = top + size + 40 + lines.length * 36 + pad;
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = "#b71c2e"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.font = "bold 52px system-ui, sans-serif"; g.fillText(label, W / 2, top / 2 + 10, W - pad);
+      g.imageSmoothingEnabled = false; g.drawImage(qr, pad, top, size, size);
+      g.fillStyle = "#444"; g.font = "26px system-ui, sans-serif";
+      lines.forEach((l, k) => g.fillText(l, W / 2, top + size + 40 + k * 36));
+      const a = document.createElement("a");
+      a.download = "QR-" + label.replace(/\s*\(.*\)/, "").replace(/\s+/g, "-") + ".png";
+      a.href = c.toDataURL("image/png");
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+  </script>
+</body>
+</html>
